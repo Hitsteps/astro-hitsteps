@@ -1,0 +1,78 @@
+# Publishes astro-hitsteps to npm on every version tag push (0.1.0, 0.2.0, ...).
+#
+# Publishing uses an npm trusted publisher (GitHub Actions OIDC). npm
+# automatically generates a provenance attestation for trusted-publishing
+# publishes from a public repository, so no --provenance flag or token is
+# needed in the normal state.
+#
+# ─── ONE-TIME npm SETUP (package settings, once the package exists) ────────
+# npmjs.com -> astro-hitsteps -> Settings -> Trusted Publisher -> GitHub Actions:
+#   Organization or user: Hitsteps
+#   Repository:           astro-hitsteps
+#   Workflow filename:    publish.yml
+#   Environment:          (blank)
+#   Allowed actions:      npm publish (direct); dist-tag: not allowed
+# All fields are case-sensitive and must match exactly. npm does not verify
+# the configuration when you save it; errors appear only at publish time.
+# A newly created trusted publisher configuration must complete its first
+# successful publish within 2 days, or npm expires it (then delete and
+# recreate it). Create it right before the first publish that should use it.
+#
+# ─── FIRST-PUBLISH BOOTSTRAP (one time only) ────────────────────────────────
+# npm requires the package to exist before a trusted publisher can be bound,
+# so the very first publish cannot use OIDC yet. Precedent:
+# n8n-nodes-hitsteps 0.1.0 used a one-time granular npm token scoped to the
+# package (read/write, 7 days, bypass-2FA because the npm account has no 2FA),
+# passed as the NPM_TOKEN GitHub secret for that single run, then deleted
+# together with the secret. With the secret unset (the normal state), this
+# workflow publishes purely with OIDC. Provenance is signed by GitHub's OIDC
+# infrastructure regardless of how npm authentication is handled.
+#
+# ─── RELEASE PROCESS ────────────────────────────────────────────────────────
+# Bump the version in package.json, commit, tag with plain semver (no "v"
+# prefix: the filter below matches it), push the tag. This workflow runs the
+# test suite and publishes to npm with provenance.
+
+name: Publish
+
+on:
+  push:
+    tags:
+      # Matches 0.1.0, 1.2.3, 2.0.0-rc.1, etc. (no "v" prefix).
+      - '*.*.*'
+
+jobs:
+  publish:
+    name: Publish to npm
+    runs-on: ubuntu-latest
+
+    permissions:
+      # Required to mint an OIDC token for npm trusted publishing + provenance.
+      id-token: write
+      # Scoped down from the default (write) for least-privilege publishing.
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 'lts/*'
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Test
+        run: npm test
+
+      - name: Publish to npm
+        # Trusted publisher (OIDC): no token needed; provenance is automatic.
+        # The NPM_TOKEN branch exists only for the one-time bootstrap run and
+        # is inert while the secret is unset (the normal state).
+        run: |
+          [ -n "$NPM_TOKEN" ] && npm config set //registry.npmjs.org/:_authToken "$NPM_TOKEN"
+          npm publish
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}

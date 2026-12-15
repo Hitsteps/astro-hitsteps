@@ -1,0 +1,41 @@
+{
+  "name": "astro-hitsteps",
+  "version": "0.1.0",
+  "description": "Hitsteps web analytics integration for Astro. Adds the Hitsteps tracking snippet (SPA-aware) to every page with one option.",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./package.json": "./package.json"
+  },
+  "keywords": [
+    "astro-integration",
+    "astro",
+    "analytics",
+    "hitsteps",
+    "tracking",
+    "web-analytics"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Hitsteps/astro-hitsteps.git"
+  },
+  "homepage": "https://github.com/Hitsteps/astro-hitsteps#readme",
+  "bugs": {
+    "url": "https://github.com/Hitsteps/astro-hitsteps/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=18.17.1"
+  },
+  "files": [
+    "index.js",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test"
+  }
+}
