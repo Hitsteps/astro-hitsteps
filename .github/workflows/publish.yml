@@ -21,12 +21,11 @@
 # ─── FIRST-PUBLISH BOOTSTRAP (one time only) ────────────────────────────────
 # npm requires the package to exist before a trusted publisher can be bound,
 # so the very first publish cannot use OIDC yet. Precedent:
-# n8n-nodes-hitsteps 0.1.0 used a one-time granular npm token scoped to the
-# package (read/write, 7 days, bypass-2FA because the npm account has no 2FA),
-# passed as the NPM_TOKEN GitHub secret for that single run, then deleted
-# together with the secret. With the secret unset (the normal state), this
-# workflow publishes purely with OIDC. Provenance is signed by GitHub's OIDC
-# infrastructure regardless of how npm authentication is handled.
+# n8n-nodes-hitsteps 0.1.0 used a short-lived granular token for its first
+# publish. Store the bootstrap token as NPM_TOKEN for the single first release
+# and revoke it and delete the secret immediately afterwards. The token-based
+# first publish requests provenance explicitly. Later releases use trusted
+# publishing with automatic provenance.
 #
 # ─── RELEASE PROCESS ────────────────────────────────────────────────────────
 # Bump the version in package.json, commit, tag with plain semver (no "v"
@@ -68,11 +67,16 @@ jobs:
         run: npm test
 
       - name: Publish to npm
-        # Trusted publisher (OIDC): no token needed; provenance is automatic.
-        # The NPM_TOKEN branch exists only for the one-time bootstrap run and
-        # is inert while the secret is unset (the normal state).
         run: |
-          [ -n "$NPM_TOKEN" ] && npm config set //registry.npmjs.org/:_authToken "$NPM_TOKEN"
-          npm publish
+          if [[ "$GITHUB_REF" != refs/tags/0.1.0 ]]; then
+            npm publish
+            exit
+          fi
+
+          [[ -n "$NPM_TOKEN" ]]
+          tarball="$RUNNER_TEMP/astro-hitsteps-0.1.0.tgz"
+          npm pack --pack-destination "$RUNNER_TEMP"
+          printf '%s  %s\n' '923a6dbb0f7484d4a6361de7d984da0430f5a35e12edf87afa46c429b8968e8e' "$tarball" | sha256sum --check
+          NODE_AUTH_TOKEN="$NPM_TOKEN" npm publish "$tarball" --provenance --access public
         env:
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
