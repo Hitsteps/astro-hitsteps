@@ -4,19 +4,41 @@ Hitsteps web analytics for [Astro](https://astro.build). Adds the Hitsteps
 tracker to every page of your site with your Hitsteps site code — one option,
 no build-time network calls.
 
-New to Hitsteps? [Start your 7-day Pro trial](https://www.hitsteps.com/register.php?utm_source=astro&utm_medium=plugin&utm_campaign=astro_integration),
-add your website and copy its tracking code from **Settings → Tracking code**.
+New to Hitsteps? [Create your Hitsteps account](https://www.hitsteps.com/register.php?utm_source=astro&utm_medium=plugin&utm_campaign=astro_integration)
+and add your website in Setup. Choose a plan and confirm your card to start
+a seven-day trial and unlock the dashboard.
 
 ## Install
+
+Choose one installation method. Remove any existing manual Hitsteps loader
+from your layouts so the tracker loads exactly once.
+
+### Astro add
+
+From your Astro project directory, run:
+
+```sh
+npx astro add astro-hitsteps
+```
+
+This installs the package and adds it to your Astro configuration. Configure
+that existing integration entry with your site code as shown below.
+
+### Manual installation
+
+Alternatively, install the package yourself:
 
 ```sh
 npm install astro-hitsteps
 ```
 
-Remove any existing manual Hitsteps loader from your layouts before enabling
-the integration, so the tracker loads exactly once.
+Add the import and integration entry to `astro.config.mjs` as shown below.
 
-Then add the integration to `astro.config.mjs`:
+### Configure your site code
+
+Copy the public site code (the value after `code=` in the tracking snippet)
+from the tracking-code page in Setup, or from **Settings → Tracking code**
+if you have dashboard access. Use the site code rather than your API key.
 
 ```js
 import { defineConfig } from 'astro/config';
@@ -31,8 +53,32 @@ export default defineConfig({
 });
 ```
 
-Find your site code in Hitsteps under **Settings → Tracking code** (it is the
-`code=` value of the tracking snippet there).
+Keep your other integrations and include `hitsteps(...)` only once.
+
+## Verify your first visit
+
+1. Restart your development server after editing the config. Rebuild and deploy
+   your site (`npm run build` if you use the standard Astro build script).
+2. View the source of a published page and search for `hitsteps.dev/code`.
+   You should see a single Hitsteps loader. This checks the build and loader
+   presence. Loading the code alone does not confirm a visit.
+3. Open a public page in a private browser window, respecting your site's
+   consent settings for the test visit.
+4. Check for the recorded visit in Hitsteps:
+
+   - Signed up directly and still waiting to start your trial? Within seven days
+     of signup, return to the tracking-code page in Setup, select Verify
+     installation and look for **First visit recorded**.
+   - If the seven days since signup have elapsed and your trial is still pending,
+     choose a plan and confirm your card to start the trial. Then make a fresh
+     test visit and check the live dashboard.
+   - Already have dashboard access? Open the live dashboard and look for your
+     visit. For a site using Astro's `<ClientRouter />`, open one page, follow an
+     internal link to a second page, then press Back. Check that the first and
+     second pages and the return to the first page are counted. The static build
+     check alone cannot verify client-side navigation.
+
+For more details, see the [Astro installation guide](https://www.hitsteps.com/plugin/?type=astro).
 
 ## Options
 
