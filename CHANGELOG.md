@@ -2,6 +2,10 @@
 
 All notable changes to this project are documented in this file.
 
+## 0.1.1 - 2026-12-23
+
+- Added the Cloudflare Rocket Loader opt-out (`data-cfasync="false"`) to the Hitsteps tracking tag.
+
 ## 0.1.0 - 2026-12-15
 
 - Initial release of the Hitsteps web analytics integration for Astro.

@@ -1,7 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import hitstepsAstro, { normalizeOptions, buildLoaderScript } from '../index.js';
+import { readFileSync, mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import hitstepsAstro, {
+  normalizeOptions,
+  buildLoaderScript,
+  addRocketLoaderOptOut,
+} from '../index.js';
 
 const CODE = 'hitsteps-astro-fixture-22747';
 
@@ -112,4 +119,83 @@ test('no build-time network: module source carries no fetch/http surface', () =>
   assert.ok(!/XMLHttpRequest|import\s*\(/.test(code), 'no XHR or dynamic import');
   const urls = src.match(/https?:\/\/[^\s'"]+/g) || [];
   assert.deepEqual(urls, ['https://hitsteps.dev/code'], 'only the tracker loader URL constant');
+});
+
+// --- Cloudflare Rocket Loader opt-out ---------------------------------------
+
+const MARKER = 'hitsteps.dev/code?code=' + CODE;
+const LOADER_HTML =
+  '<!doctype html><html><head><script>' + LIVE_LOADER_GOLDEN + '</script></head><body></body></html>';
+
+function fixtureDir() {
+  return mkdtempSync(join(tmpdir(), 'astro-hitsteps-'));
+}
+
+function runBuildDone(integration, dir, pages) {
+  integration.hooks['astro:build:done']({
+    pages,
+    dir: pathToFileURL(join(dir, '') + '/'),
+    logger: { info: () => {} },
+  });
+}
+
+test('addRocketLoaderOptOut opts out the marker script and nothing else', () => {
+  const out = addRocketLoaderOptOut(LOADER_HTML, MARKER);
+  assert.ok(
+    out.startsWith('<!doctype html><html><head><script data-cfasync="false">(function(){var hstc='),
+    'the loader tag must carry the opt-out attribute',
+  );
+  // A script without this integration's marker is never touched.
+  const other =
+    "<script>(function(){var hstc=document.createElement('script'); hstc.src='https://hitsteps.dev/code?code=manualonly';})();</script>";
+  assert.equal(addRocketLoaderOptOut('<head>' + other + '</head>', MARKER), null);
+  // A tag that already carries the attribute is left exactly as it is.
+  const done = '<script data-cfasync="false">' + LIVE_LOADER_GOLDEN + '</script>';
+  assert.equal(addRocketLoaderOptOut(done, MARKER), null);
+});
+
+test('astro:build:done rewrites built pages in both trailing-slash layouts', () => {
+  const dir = fixtureDir();
+  mkdirSync(join(dir, 'about'));
+  const manual = LOADER_HTML.replace(
+    LIVE_LOADER_GOLDEN,
+    "(function(){var hstc=document.createElement('script'); hstc.src='https://hitsteps.dev/code?code=manualonly';})();",
+  );
+  const files = {
+    'index.html': LOADER_HTML,
+    'about/index.html': LOADER_HTML,
+    'contact.html': LOADER_HTML,
+    'manual.html': manual,
+  };
+  for (const [rel, html] of Object.entries(files)) writeFileSync(join(dir, rel), html);
+
+  const integration = hitstepsAstro({ siteCode: CODE });
+  runBuildDone(integration, dir, [
+    { pathname: '/' },
+    { pathname: '/about/' },
+    { pathname: '/contact' },
+    { pathname: '/manual' },
+  ]);
+
+  const optedOut = '<script data-cfasync="false">' + LIVE_LOADER_GOLDEN + '</script>';
+  assert.ok(readFileSync(join(dir, 'index.html'), 'utf8').includes(optedOut));
+  assert.ok(readFileSync(join(dir, 'about/index.html'), 'utf8').includes(optedOut));
+  assert.ok(readFileSync(join(dir, 'contact.html'), 'utf8').includes(optedOut));
+  // Manual installs stay alone.
+  assert.ok(!readFileSync(join(dir, 'manual.html'), 'utf8').includes('data-cfasync'));
+
+  // Idempotent: a second pass adds no second attribute.
+  runBuildDone(integration, dir, [{ pathname: '/' }]);
+  assert.equal(
+    readFileSync(join(dir, 'index.html'), 'utf8').split('data-cfasync').length - 1,
+    1,
+  );
+});
+
+test('astro:build:done is a no-op when disabled', () => {
+  const dir = fixtureDir();
+  writeFileSync(join(dir, 'index.html'), LOADER_HTML);
+  const integration = hitstepsAstro({ enabled: false });
+  assert.doesNotThrow(() => runBuildDone(integration, dir, [{ pathname: '/' }]));
+  assert.ok(!readFileSync(join(dir, 'index.html'), 'utf8').includes('data-cfasync'));
 });

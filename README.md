@@ -105,6 +105,20 @@ and a `<noscript>` 1×1 image fallback. Those are properties of the paste-in
 snippet; Astro integrations inject scripts through the integrations API, so
 this package injects the loader script itself.
 
+## Cloudflare Rocket Loader
+
+If your site is behind Cloudflare with Rocket Loader enabled, the built pages
+carry `data-cfasync="false"` on the injected loader script, so Rocket Loader
+does not defer it and short visits are still counted. The attribute is added
+to the built HTML of every generated page after the build; it has no effect
+on sites without Rocket Loader.
+
+For pure-SSR sites (an Astro adapter in server mode with no prerendered
+pages) the injected tag cannot carry the attribute, because it is rendered
+per request rather than written to disk. In that case, paste the official
+snippet with `data-cfasync="false"` into your layout instead: Astro prints
+inline scripts from `.astro` files as-is, so the attribute survives.
+
 ## Privacy and build behaviour
 
 - No network calls at build time: the integration builds a static string from
