@@ -1,6 +1,6 @@
 {
   "name": "astro-hitsteps",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Hitsteps web analytics integration for Astro. Adds the Hitsteps tracking snippet (SPA-aware) to every page with one option.",
   "type": "module",
   "main": "./index.js",

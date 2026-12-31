@@ -15,6 +15,11 @@ See each step for Astro, including how to check your first visit, in the [Astro 
 New to Hitsteps? [Create your Hitsteps account](https://www.hitsteps.com/register.php?utm_source=astro&utm_medium=plugin&utm_campaign=astro_integration)
 and add your website in Setup.
 
+New accounts start on the permanent Free plan, no card needed, and the dashboard
+is open right away.
+
+The 7-day Premium trial of Growth, Pro or Business is optional and needs a card.
+
 ## Install
 
 Choose one installation method. Remove any existing manual Hitsteps loader
@@ -73,15 +78,16 @@ Keep your other integrations and include `hitsteps(...)` only once.
    consent settings for the test visit.
 4. Check for the recorded visit in Hitsteps:
 
-   - Still in Setup? Within seven days of signup, open the tracking-code page
-     and look for **First visit recorded** under **Verify installation**.
-   - If that window has closed and you still need dashboard access, follow
-     the steps in your account, then check a fresh visit in the live dashboard.
-   - Already have dashboard access? Open the live dashboard and look for your
-     visit. For a site using Astro's `<ClientRouter />`, open one page, follow an
+   - New account on Free, or already have dashboard access? Open the live
+     dashboard and look for your visit. For a site using Astro's `<ClientRouter />`, open one page, follow an
      internal link to a second page, then press Back. Check that the first and
      second pages and the return to the first page are counted. The static build
      check alone cannot verify client-side navigation.
+   - Dashboard locked because your account is still waiting for a trial? Within
+     seven days of signup, open the tracking-code page and look for
+     **First visit recorded** under **Verify installation**.
+   - If that window has closed and your dashboard is still locked, follow
+     the steps in your account, then check a fresh visit in the live dashboard.
 
 For more details, see the [Astro installation guide](https://www.hitsteps.com/plugin/?type=astro).
 
